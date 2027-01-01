@@ -177,19 +177,26 @@ int HydroServerMQTTClient::subscribe(const char *topic) {
 }
 
 void HydroServerMQTTClient::deserializePayload() {
+  // ArduinoMqttClient stops exposing the topic once the payload is read.
+  _latestTopic = messageTopic();
   JsonDocument doc;
-  deserializeJson(doc, _mqttClient);
-
+  if (deserializeJson(doc, _mqttClient) || doc["result"].isNull()) {
+    _latestValue = NAN;
+    return;
+  }
   _latestValue = (float)doc["result"];
 }
 
 float HydroServerMQTTClient::getLatestValueofTopic(const char *topic) {
-  char fullTopic[128];
-  snprintf(fullTopic, sizeof(fullTopic), "%s/%s", _sitecode, topic);
-
-  if (strcmp(fullTopic, messageTopic().c_str()) == 0) {
-    return _latestValue;
+  const size_t siteLength = strlen(_sitecode);
+  const char *fullTopic = _latestTopic.c_str();
+  if (!topic || _latestTopic.length() <= siteLength ||
+      strncmp(fullTopic, _sitecode, siteLength) != 0 ||
+      fullTopic[siteLength] != '/' ||
+      strcmp(fullTopic + siteLength + 1, topic) != 0) {
+    return NAN;
   }
+  return _latestValue;
 }
 
 // The callback only runs for topics this client has subscribed to.
