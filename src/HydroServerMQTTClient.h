@@ -259,8 +259,8 @@ public:
    * subscribe().
    *
    * @param topic Topic without the site code.
-   * @return The saved value. Only meaningful if the latest message arrived
-   * on this topic.
+   * @return The last deserialized result, or NAN if the topic does not
+   * match or the payload could not be read.
    */
   float getLatestValueofTopic(const char *topic);
 
@@ -371,7 +371,8 @@ private:
   bool _retain = true;
   bool _dup = false;
   const char *_sitecode = "site1";
-  float _latestValue;
+  String _latestTopic;
+  float _latestValue = NAN;
   char _observationTopic[256];
   char _lastWillTopic[128];
 };
